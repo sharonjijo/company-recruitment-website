@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Apply &mdash; {{ site.name }}</title>
+  <style>
+    :root { --brand: {{ site.primary_color }}; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background: #f8fafc; color: #0f172a; }
+    .wrap { max-width: 640px; margin: 0 auto; padding: 32px 20px; }
+    {% if embed %}.wrap { padding: 16px; }{% endif %}
+    h1 { font-size: 24px; margin: 0 0 4px; }
+    .sub { color: #64748b; margin: 0 0 24px; font-size: 14px; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .field { display: flex; flex-direction: column; }
+    .field.full { grid-column: 1 / -1; }
+    label { font-size: 13px; font-weight: 600; margin-bottom: 4px; }
+    input, select, textarea { padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; font-family: inherit; }
+    textarea { min-height: 110px; resize: vertical; }
+    .req { color: #dc2626; }
+    button { margin-top: 20px; background: var(--brand); color: #fff; border: 0; padding: 12px 20px; border-radius: 8px; font-size: 15px; font-weight: 600; cursor: pointer; }
+    button:disabled { opacity: .6; cursor: default; }
+    .msg { margin-top: 14px; font-size: 14px; }
+    .err { color: #dc2626; }
+    .ok { color: #16a34a; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>Apply for a role</h1>
+    <p class="sub">Via {{ site.name }}{% if site.source_website %} &middot; {{ site.source_website }}{% endif %}</p>
+
+    <form id="apply-form" novalidate>
+      <div class="grid">
+        {% for f in fields %}
+          {% if f.1 == "Cover Letter" or f.0 == "cover_letter" %}
+          <div class="field full">
+            <label for="id_{{ f.0 }}">{{ f.1 }}{% if not f.3 %} <span class="req">(optional)</span>{% endif %}</label>
+            <textarea id="id_{{ f.0 }}" name="{{ f.0 }}"></textarea>
+          </div>
+          {% elif f.0 == "gender" %}
+          <div class="field">
+            <label for="id_{{ f.0 }}">{{ f.1 }} <span class="req">*</span></label>
+            <select id="id_{{ f.0 }}" name="{{ f.0 }}">
+              {% for val, label in f.4 %}<option value="{{ val }}">{{ label }}</option>{% endfor %}
+            </select>
+          </div>
+          {% else %}
+          <div class="field">
+            <label for="id_{{ f.0 }}">{{ f.1 }}{% if f.3 %} <span class="req">*</span>{% else %} <span class="req">(optional)</span>{% endif %}</label>
+            <input id="id_{{ f.0 }}" name="{{ f.0 }}" type="{{ f.2 }}" />
+          </div>
+          {% endif %}
+        {% endfor %}
+        </div>
+        <button type="submit" id="submit-btn">Submit Application</button>
+      <div class="msg" id="msg"></div>
+    </form>
+  </div>
+
+  <script>
+    var API_BASE = "{{ api_base }}";
+    var SOURCE_WEBSITE = "{{ source_website }}";
+    var SUCCESS_MSG = {{ site.success_message|safe|default:"\"Application submitted!\"" }};
+    var form = document.getElementById("apply-form");
+    var msg = document.getElementById("msg");
+    var btn = document.getElementById("submit-btn");
+
+    form.addEventListener("submit", function (e) {
+      e.preventDefault();
+      msg.textContent = "Submitting...";
+      msg.className = "msg";
+      var payload = {};
+      ["first_name","last_name","email","phone","gender","date_of_birth","address","city","state","country","qualification","experience","skills","linkedin","github","portfolio","cover_letter"].forEach(function (k) {
+        var el = document.getElementById("id_" + k);
+        payload[k] = el ? el.value.trim() : "";
+      });
+      payload.source_website = SOURCE_WEBSITE;
+      var chain = Promise.resolve();
+      chain.then(function () {
+        return fetch(API_BASE + "/api/candidates/apply/", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+          credentials: "include"
+        });
+      }).then(function (r) {
+        if (!r.ok) return r.json().then(function (err) { throw err; });
+        msg.textContent = SUCCESS_MSG || "Application submitted!";
+        msg.className = "msg ok";
+        form.querySelectorAll("input,select,textarea,button").forEach(function (n) { n.disabled = true; });
+      }).catch(function (err) {
+        var txt = (err && err.detail) ? (typeof err.detail === "string" ? err.detail : JSON.stringify(err.detail)) : "Submission failed. Please try again.";
+        msg.textContent = txt;
+        msg.className = "msg err";
+      });
+    });
+  </script>
+</body>
+</html>
