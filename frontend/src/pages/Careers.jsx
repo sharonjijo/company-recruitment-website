@@ -69,25 +69,25 @@ export default function Careers() {
           </div>
           <select className="input lg:w-48" value={params.department} onChange={(e) => update("department", e.target.value)}>
             <option value="">All Departments</option>
-            {filters?.departments.map((d) => (
+            {(filters?.departments ?? []).map((d) => (
               <option key={d.id} value={d.slug}>{d.name}</option>
             ))}
           </select>
           <select className="input lg:w-44" value={params.location} onChange={(e) => update("location", e.target.value)}>
             <option value="">All Locations</option>
-            {filters?.locations.map((l) => (
+            {(filters?.locations ?? []).map((l) => (
               <option key={l} value={l}>{l}</option>
             ))}
           </select>
           <select className="input lg:w-44" value={params.employment_type} onChange={(e) => update("employment_type", e.target.value)}>
             <option value="">All Types</option>
-            {filters?.employment_types.map((t) => (
+            {(filters?.employment_types ?? []).map((t) => (
               <option key={t.value} value={t.value}>{t.label}</option>
             ))}
           </select>
           <select className="input lg:w-44" value={params.experience} onChange={(e) => update("experience", e.target.value)}>
             <option value="">All Experience</option>
-            {filters?.experience_levels.map((x) => (
+            {(filters?.experience_levels ?? []).map((x) => (
               <option key={x.value} value={x.value}>{x.label}</option>
             ))}
           </select>
